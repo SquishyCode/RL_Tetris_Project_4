@@ -1,0 +1,5 @@
+run_id,name,started,status,git_commit,git_dirty,iters_done,lr,gamma,eps,matches,steps,batch,max_pieces,target_sync,final_loss,final_attack_per_piece,final_pieces,minutes
+20261124_1910_run,run,2026-11-24 19:10:44,completed,,,3,0.001,0.99,0.1,2,50,256,60,5,0.00305,0.01,100,0.1
+20261124_1912_run,run,2026-11-24 19:12:21,completed,,,3,0.001,0.99,0.1,2,50,256,60,5,0.0026,0.0,114,0.1
+20261124_1913_run1,run1,2026-11-24 19:13:38,interrupted,,,0,0.001,0.99,0.1,4,200,256,150,5,,,,0.0
+20261124_1914_run1,run1,2026-11-24 19:14:09,completed,,,100,0.001,0.99,0.1,4,200,256,150,5,0.01731,0.0,213,8.0
