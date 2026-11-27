@@ -5,10 +5,12 @@ Reports per agent A (the NNUE checkpoint): win rate over N games, attack per pie
 plus diagnostics for both A and its opponent: lines cleared per piece, average and peak stack height,
 and line clears by size (per 100 pieces).
 
-With --run, the model is runs/<run>/model.pt and each result is appended to that run's eval.jsonl.
+With --run, the model is runs/<run>/model.pt (or the snapshot model_itNNNNN.pt with --iter N, see
+train.py --save-every) and each result is appended to that run's eval.jsonl.
 
 Usage:
     python benchmark.py --run runs/20261124_1530_run1 --opponent greedy --games 40
+    python benchmark.py --run runs/<run> --iter 500 --opponent greedy --games 100     # a saved snapshot
     python benchmark.py --ckpt some.pt --opponent random --games 40
     python benchmark.py --run runs/new --opponent ckpt --opp-run runs/old --games 40
 """
@@ -99,7 +101,9 @@ def main():
     ap.add_argument("--run", default=None, help="run folder; uses <run>/model.pt and logs to <run>/eval.jsonl")
     ap.add_argument("--ckpt", default=None, help="checkpoint file (alternative to --run)")
     ap.add_argument("--opponent", choices=["random", "greedy", "ckpt"], default="greedy")
+    ap.add_argument("--iter", type=int, default=None, help="use the snapshot model_itNNNNN.pt of --run")
     ap.add_argument("--opp-run", default=None)
+    ap.add_argument("--opp-iter", type=int, default=None, help="snapshot iteration for --opp-run")
     ap.add_argument("--opp-ckpt", default=None)
     ap.add_argument("--games", type=int, default=20)
     ap.add_argument("--max-pieces", type=int, default=300)
@@ -108,8 +112,20 @@ def main():
         ap.error("give --run or --ckpt")
     from pathlib import Path
     from nnue.model import load
-    ckpt = a.ckpt or str(Path(a.run) / "model.pt")
-    opp_ckpt = a.opp_ckpt or (str(Path(a.opp_run) / "model.pt") if a.opp_run else None)
+    def model_path(run, it):
+        d = Path(run)
+        if it is None:
+            return str(d / "model.pt")
+        p = d / f"model_it{it:05d}.pt"
+        if not p.exists():
+            have = sorted(x.name for x in d.glob("model_it*.pt"))
+            ap.error(f"no snapshot {p.name} in {d}; available: {', '.join(have) or 'none (train with --save-every)'}")
+        return str(p)
+
+    if a.iter is not None and not a.run:
+        ap.error("--iter needs --run")
+    ckpt = a.ckpt or model_path(a.run, a.iter)
+    opp_ckpt = a.opp_ckpt or (model_path(a.opp_run, a.opp_iter) if a.opp_run else None)
     if a.opponent == "ckpt" and not opp_ckpt:
         ap.error("--opponent ckpt needs --opp-run or --opp-ckpt")
     A = NNUEAgent(load(ckpt))
@@ -119,7 +135,7 @@ def main():
     result = run(A, B, a.games, a.max_pieces)
     print(format_result(result))
     if a.run:
-        log_eval(a.run, {"model": ckpt, "opponent": a.opponent, "opponent_model": opp_ckpt,
+        log_eval(a.run, {"model": ckpt, "iteration": a.iter, "opponent": a.opponent, "opponent_model": opp_ckpt,
                          "max_pieces": a.max_pieces, "shaping": A.shaping.to_dict(),
                          "gamma": A.gamma, **result})
         print(f"logged to {Path(a.run) / 'eval.jsonl'}")

@@ -65,10 +65,16 @@ def main():
     ap.add_argument("--eps", type=float, default=0.1, help="epsilon-greedy exploration")
     ap.add_argument("--target-sync", type=int, default=5, help="iterations between target syncs")
     ap.add_argument("--buffer", type=int, default=200_000)
+    ap.add_argument("--seed", type=int, default=0,
+                    help="seeds network init, replay sampling and self-play games; use different values for repeat runs")
+    ap.add_argument("--save-every", type=int, default=0,
+                    help="also keep a snapshot model_itNNNNN.pt every N iterations (0 = only the latest model.pt)")
     ap.add_argument("--init", default=None, help="resume from a checkpoint (.pt)")
     ap.add_argument("--out", default=None, help="optional extra copy of the final checkpoint")
     a = ap.parse_args()
 
+    torch.manual_seed(a.seed)          # network initialisation
+    np.random.seed(a.seed)             # replay-buffer sampling in train_steps
     net = load(a.init) if a.init else NNUE()
     target = copy.deepcopy(net)
     opt = torch.optim.Adam(net.parameters(), lr=a.lr)
@@ -81,7 +87,7 @@ def main():
     log = RunLog(a.name, config, a.runs_dir)
     print(f"run folder: {log.dir}", flush=True)
 
-    seed = 0
+    seed = a.seed * 1_000_000          # self-play game seeds: base + 1, 2, 3, ...
     status = "completed"
     try:
         for it in range(1, a.iters + 1):
@@ -107,6 +113,10 @@ def main():
             print(f"iter {it:3d} | pieces {pcs:5d} | attack/piece {app:.3f} | lines/piece {lpp:.3f} | height {avg_h:.1f} | timeouts {timeouts}/{a.matches} "
                   f"| buf {len(buf):6d} | loss {loss:.4f} | {secs:.0f}s", flush=True)
             save(net, log.model_path, meta)
+            if a.save_every and it % a.save_every == 0:
+                snap = log.dir / f"model_it{it:05d}.pt"
+                save(net, str(snap), meta)
+                print(f"snapshot: {snap}", flush=True)
             log.log_iter(**{"iter": it, "loss": round(loss, 5), "pieces": pcs,
                             "attack_per_piece": round(app, 4), "lines_per_piece": round(lpp, 4),
                             "avg_height": round(avg_h, 2), "timeouts": timeouts,
