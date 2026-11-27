@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 INDEX_COLS = ["run_id", "name", "started", "status", "git_commit", "git_dirty", "iters_done",
-              "lr", "gamma", "eps", "matches", "steps", "batch", "max_pieces", "target_sync",
+              "lr", "gamma", "eps", "shaping", "shaping_lam", "matches", "steps", "batch", "max_pieces", "target_sync",
               "final_loss", "final_attack_per_piece", "final_pieces", "minutes"]
 
 
@@ -55,9 +55,11 @@ def game_constants() -> dict:
     out = {}
     try:
         from tetris import game
-        for k in ("TETRIO_LINE", "TETRIO_TSPIN", "TETRIO_PC", "TETRIO_B2B", "TETRIO_COMBO_MULT",
-                  "GARBAGE_CAP", "MESSINESS"):
-            out[k] = getattr(game, k, None)
+        for k in sorted(dir(game)):
+            if k.startswith(("TETRIO_", "MESSINESS_")) or k == "GARBAGE_CAP":
+                out[k] = getattr(game, k)
+        out["ALLOW_180"] = game.sim.ALLOW_180
+        out["attack_model"] = "ported from TETR.IO C# environment (btb chaining, mini spins, multiplier combo)"
     except Exception as e:
         out["error"] = repr(e)
     try:
@@ -78,7 +80,8 @@ def _append_csv(path: Path, cols, row: dict):
 
 
 class RunLog:
-    METRIC_COLS = ["iter", "loss", "pieces", "attack_per_piece", "timeouts", "matches", "buffer", "seconds"]
+    METRIC_COLS = ["iter", "loss", "pieces", "attack_per_piece", "lines_per_piece", "avg_height", "timeouts",
+                   "matches", "buffer", "seconds"]
 
     def __init__(self, name: str, config: dict, runs_dir: str = "runs"):
         self.runs_dir = Path(runs_dir)
@@ -114,7 +117,7 @@ class RunLog:
         c = self.config
         row = {"run_id": self.run_id, "name": self.name, "started": self.started, "status": status,
                **self.git, "iters_done": self.iters_done,
-               **{k: c.get(k) for k in ("lr", "gamma", "eps", "matches", "steps", "batch",
+               **{k: c.get(k) for k in ("lr", "gamma", "eps", "shaping", "shaping_lam", "matches", "steps", "batch",
                                         "max_pieces", "target_sync")},
                "final_loss": self.last.get("loss"),
                "final_attack_per_piece": self.last.get("attack_per_piece"),

@@ -1,7 +1,9 @@
 """
 benchmark.py - head-to-head evaluation. Seats alternate every game to cancel first-move bias.
 
-Reports per agent A (the NNUE checkpoint): win rate over N games, attack per piece, pieces survived.
+Reports per agent A (the NNUE checkpoint): win rate over N games, attack per piece, pieces survived,
+plus diagnostics for both A and its opponent: lines cleared per piece, average and peak stack height,
+and line clears by size (per 100 pieces).
 
 With --run, the model is runs/<run>/model.pt and each result is appended to that run's eval.jsonl.
 
@@ -19,10 +21,41 @@ from agents import GreedyAgent, NNUEAgent, RandomAgent
 from runlog import log_eval
 
 
+NAMES = {1: "single", 2: "double", 3: "triple", 4: "quad"}
+
+
+class _Agg:
+    """Sums per-game player stats over many games."""
+
+    def __init__(self):
+        self.pieces = self.lines = self.attack = self.height_sum = self.spins = self.pcs = 0
+        self.clears = {1: 0, 2: 0, 3: 0, 4: 0}
+        self.peaks, self.finals = [], []
+
+    def add(self, st):
+        self.pieces += st["pieces"]; self.lines += st["lines"]; self.attack += st["attack"]
+        self.height_sum += st["height_sum"]; self.spins += st["spins"]; self.pcs += st["pcs"]
+        for k in self.clears:
+            self.clears[k] += st["clears"][k]
+        self.peaks.append(st["peak_height"]); self.finals.append(st["final_height"])
+
+    def summary(self):
+        n = max(self.pieces, 1)
+        return {"attack_per_piece": self.attack / n,
+                "lines_per_piece": self.lines / n,
+                "avg_stack_height": self.height_sum / n,
+                "peak_stack_height_mean": float(np.mean(self.peaks)),
+                "final_stack_height_mean": float(np.mean(self.finals)),
+                "clears_per_100_pieces": {NAMES[k]: 100 * v / n for k, v in self.clears.items()},
+                "spin_clears_per_100_pieces": 100 * self.spins / n,
+                "perfect_clears": self.pcs}
+
+
 def run(agent_a, agent_b, games: int, max_pieces: int = 300):
     wins = draws = 0
     atk = pcs = 0
     survived = []
+    agg_a, agg_b = _Agg(), _Agg()
     for g in range(games):
         a_first = g % 2 == 0
         a0, a1 = (agent_a, agent_b) if a_first else (agent_b, agent_a)
@@ -34,8 +67,31 @@ def run(agent_a, agent_b, games: int, max_pieces: int = 300):
         atk += r["attack"][ia]
         pcs += r["pieces"][ia]
         survived.append(r["pieces"][ia])
+        agg_a.add(r["stats"][ia])
+        agg_b.add(r["stats"][1 - ia])
     return {"games": games, "win_rate": wins / games, "draw_rate": draws / games,
-            "attack_per_piece": atk / max(pcs, 1), "pieces_survived_mean": float(np.mean(survived))}
+            "attack_per_piece": atk / max(pcs, 1), "pieces_survived_mean": float(np.mean(survived)),
+            "diagnostics": {"agent": agg_a.summary(), "opponent": agg_b.summary()}}
+
+
+def format_result(res: dict) -> str:
+    lines = [f"games {res['games']} | win rate {res['win_rate']:.3f} | draw rate {res['draw_rate']:.3f} | "
+             f"pieces survived {res['pieces_survived_mean']:.1f}"]
+    d = res.get("diagnostics")
+    if d:
+        a, b = d["agent"], d["opponent"]
+        row = lambda name, f: f"  {name:<28}{f(a):>10}{f(b):>10}"
+        lines += ["", f"  {'':<28}{'agent':>10}{'opponent':>10}",
+                  row("attack per piece", lambda x: f"{x['attack_per_piece']:.3f}"),
+                  row("lines cleared per piece", lambda x: f"{x['lines_per_piece']:.3f}"),
+                  row("avg stack height", lambda x: f"{x['avg_stack_height']:.1f}"),
+                  row("peak stack height (mean)", lambda x: f"{x['peak_stack_height_mean']:.1f}"),
+                  row("final stack height (mean)", lambda x: f"{x['final_stack_height_mean']:.1f}")]
+        for name in NAMES.values():
+            lines.append(row(f"{name} clears / 100 pieces", lambda x, n=name: f"{x['clears_per_100_pieces'][n]:.1f}"))
+        lines.append(row("spin clears / 100 pieces", lambda x: f"{x['spin_clears_per_100_pieces']:.1f}"))
+        lines.append(row("perfect clears (total)", lambda x: f"{x['perfect_clears']}"))
+    return "\n".join(lines)
 
 
 def main():
@@ -57,13 +113,15 @@ def main():
     if a.opponent == "ckpt" and not opp_ckpt:
         ap.error("--opponent ckpt needs --opp-run or --opp-ckpt")
     A = NNUEAgent(load(ckpt))
+    print(f"model shaping: {A.shaping.mode} (lam {A.shaping.lam}), gamma {A.gamma}")
     B = {"random": lambda: RandomAgent(1), "greedy": GreedyAgent,
          "ckpt": lambda: NNUEAgent(load(opp_ckpt))}[a.opponent]()
     result = run(A, B, a.games, a.max_pieces)
-    print(result)
+    print(format_result(result))
     if a.run:
         log_eval(a.run, {"model": ckpt, "opponent": a.opponent, "opponent_model": opp_ckpt,
-                         "max_pieces": a.max_pieces, **result})
+                         "max_pieces": a.max_pieces, "shaping": A.shaping.to_dict(),
+                         "gamma": A.gamma, **result})
         print(f"logged to {Path(a.run) / 'eval.jsonl'}")
 
 

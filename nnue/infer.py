@@ -19,13 +19,16 @@ class NNUEInfer:
         self.ft_w, self.ft_b = f(ft_w), f(ft_b)
         self.w1, self.b1, self.w2, self.b2, self.wo, self.bo = map(f, (w1, b1, w2, b2, wo, bo))
         self.width = self.ft_w.shape[1]
+        self.meta = {}   # training metadata (shaping settings, gamma), set when loaded from a checkpoint
 
     # ---- conversion / io
     @classmethod
     def from_torch(cls, net) -> "NNUEInfer":
         g = lambda t: t.detach().cpu().numpy()
-        return cls(g(net.ft.weight), g(net.ft_bias), g(net.l1.weight), g(net.l1.bias),
-                   g(net.l2.weight), g(net.l2.bias), g(net.out.weight), g(net.out.bias))
+        inf = cls(g(net.ft.weight), g(net.ft_bias), g(net.l1.weight), g(net.l1.bias),
+                  g(net.l2.weight), g(net.l2.bias), g(net.out.weight), g(net.out.bias))
+        inf.meta = dict(getattr(net, "meta", None) or {})
+        return inf
 
     @classmethod
     def random(cls, n_feat: int, width=128, h1=32, h2=32, n_buckets=8, seed=0) -> "NNUEInfer":

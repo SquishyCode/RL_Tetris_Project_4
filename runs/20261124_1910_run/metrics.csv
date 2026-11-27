@@ -1,4 +1,0 @@
-iter,loss,pieces,attack_per_piece,timeouts,matches,buffer,seconds
-1,0.01261,113,0.0,0,2,113,1.8
-2,0.0033,123,0.0,0,2,236,2.0
-3,0.00305,100,0.01,0,2,336,1.7

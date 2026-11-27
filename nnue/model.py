@@ -55,12 +55,14 @@ def evaluate(net: NNUE, items: Sequence[Tuple[np.ndarray, int]]) -> np.ndarray:
     return net(*collate(items)).numpy()
 
 
-def save(net: NNUE, path: str):
-    torch.save({"cfg": net.cfg, "state": net.state_dict()}, path)
+def save(net: NNUE, path: str, meta: dict = None):
+    """meta: plain-python training metadata (e.g. shaping settings, gamma) kept with the weights."""
+    torch.save({"cfg": net.cfg, "state": net.state_dict(), "meta": meta or {}}, path)
 
 
 def load(path: str) -> NNUE:
     d = torch.load(path, map_location="cpu")
     net = NNUE(**d["cfg"])
     net.load_state_dict(d["state"])
+    net.meta = d.get("meta", {})
     return net

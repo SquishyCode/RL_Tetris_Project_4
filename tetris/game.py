@@ -1,13 +1,17 @@
 """
-game.py - standalone modern-Tetris versus engine built on tetris_sim.py.
+game.py - standalone modern-Tetris versus engine built on tetris/sim.py.
 
 Models tetr.io-style versus in a piece-synchronous way: each round, both players place one
 piece. Attack cancels your pending garbage first; the remainder is sent to the opponent.
 If you place a piece that clears no lines, your pending garbage rises (capped per piece).
 
-ATTACK TABLE: follows tetr.io's publicly documented multiplier-combo rules as best I know
-them. It is NOT verified against the live game: check TETRIO_* constants below and edit them.
-Mini T-spins are not distinguished (tetris_sim uses the 3-corner rule only).
+ATTACK: ported from the C# TETR.IO environment (LineInfo.AnnounceLines, Constants/Garbage.cs,
+Options.cs defaults): chained back-to-back, multiplier combo table, mini T-spins, all clear.
+Garbage packets, hole selection, the garbage cap and the top-out rule (the next piece cannot
+spawn) follow GarbageInfo.cs / BoardInfo.cs / FallInfo.cs; kicks are SRS+ with 180-degree turns
+(tetris/sim.py). Still approximate: garbage arrival delay (we deliver instantly), the exact
+spin-bonus mode and messiness settings of a given real game (we use the C# defaults), and the
+spawn row.
 """
 from dataclasses import dataclass
 from typing import List, Optional, Tuple
@@ -17,32 +21,50 @@ import numpy as np
 from tetris import sim
 from tetris.sim import COLS, ROWS, Candidate, State, candidates, empty_board, visible
 
-# ---------------------------------------------------------------- attack table (EDIT ME)
-TETRIO_LINE = {1: 0, 2: 1, 3: 2, 4: 4}
-TETRIO_TSPIN = {1: 2, 2: 4, 3: 6}
-TETRIO_PC = 10
-TETRIO_B2B = 1                 # flat bonus; tetr.io Season 2 "surge" is NOT modelled
-TETRIO_COMBO_MULT = 0.25       # attack *= 1 + 0.25 * combo   (combo >= 1)
-GARBAGE_CAP = 8                # max garbage rows that rise per piece
-MESSINESS = 0.3                # chance the hole column changes between garbage rows
+# ---------------------------------------------------------------- attack table
+# Values from TetrEnvironment.Constants.Garbage (C#).
+TETRIO_LINE = {1: 0, 2: 1, 3: 2, 4: 4}                # no spin
+TETRIO_TSPIN = {1: 2, 2: 4, 3: 6}                      # full T-spin
+TETRIO_TSPIN_MINI = {1: 0, 2: 1}                       # mini T-spin
+TETRIO_PC = 10                                         # all clear, added separately
+TETRIO_B2B_BONUS = 1
+TETRIO_B2B_LOG = 0.8                                   # back-to-back chaining
+TETRIO_COMBO_BONUS = 0.25                              # multiplier table: x(1 + 0.25 * (combo - 1))
+TETRIO_COMBO_MINIFIER = 1                              # combo > 2: at least ln(m * (combo-1) * 1.25 + 1)
+TETRIO_COMBO_MINIFIER_LOG = 1.25
+# Environment settings (Options.cs defaults; real games may override them)
+GARBAGE_CAP = 8                # max garbage rows that rise per piece (min(garbagecapmax, garbagecap))
+MESSINESS_CHANGE = 1.0         # chance of a new hole column once an attack packet is used up
+MESSINESS_INNER = 0.0          # chance of a new hole column between rows of the same packet
 
 
-def tetrio_attack(lines: int, tspin: bool, pc: bool, b2b: bool, combo: int):
-    """Returns (attack, new_b2b, new_combo). combo starts at -1 like tetris_sim."""
+def tetrio_attack(lines: int, spin, pc: bool, btb: int, combo: int):
+    """Ported from LineInfo.AnnounceLines (default options: T-spins, B2B chaining, multiplier
+    combo table, combo blocking). `spin` is None / 'mini' / 'full'. `btb` is the chain counter
+    (C# Stats.BTB: 0 none, 1 after the first difficult clear, ...). `combo` follows tetris/sim
+    (-1 = none, 0 after the first clear); the C# Combo is combo + 2 after this clear.
+    Returns (attack, new_btb, new_combo)."""
     if lines == 0:
-        return 0, b2b, -1
-    combo += 1
-    difficult = lines == 4 or tspin
-    a = TETRIO_TSPIN.get(lines, 0) if tspin else TETRIO_LINE.get(lines, 0)
-    if difficult and b2b:
-        a += TETRIO_B2B
-    if combo >= 1 and a > 0:
-        a = int(a * (1 + TETRIO_COMBO_MULT * combo))
-    elif combo >= 2 and a == 0:
-        a = int(np.log(1 + 1.25 * combo))
-    if pc:
-        a += TETRIO_PC
-    return a, difficult, combo
+        return 0, btb, -1
+    C = combo + 2
+    difficult = lines >= 4 or spin is not None
+    new_btb = btb + 1 if difficult else 0
+    if spin == "mini":
+        v = TETRIO_TSPIN_MINI.get(lines, TETRIO_TSPIN.get(lines, 10))
+    elif spin == "full":
+        v = TETRIO_TSPIN.get(lines, 10)
+    else:
+        v = TETRIO_LINE.get(lines, 4)
+    v = float(v)
+    if new_btb > 1:
+        n = new_btb - 1
+        temp = 0.0 if n == 1 else 1 + (np.log(n * TETRIO_B2B_LOG + 1) % 1)
+        v += TETRIO_B2B_BONUS * (np.floor(1 + np.log(n * TETRIO_B2B_LOG + 1)) + temp / 3)
+    v *= 1 + TETRIO_COMBO_BONUS * (C - 1)
+    if C > 2:
+        v = max(np.log(TETRIO_COMBO_MINIFIER * (C - 1) * TETRIO_COMBO_MINIFIER_LOG + 1), v)
+    attack = int(v) + (TETRIO_PC if pc else 0)
+    return attack, new_btb, combo + 1
 
 
 @dataclass
@@ -52,7 +74,7 @@ class Outcome:
     send: int          # attack actually sent to the opponent
     new_pending: int   # pending garbage after the move (before any rise)
     rise: int          # garbage rows that rise onto our board
-    b2b: bool
+    b2b: int           # back-to-back chain counter after the move
     combo: int
 
 
@@ -62,10 +84,10 @@ class Player:
         self.bag: List[str] = []
         self.occ = empty_board()
         self.hold: Optional[str] = None
-        self.b2b = False
+        self.b2b = 0               # back-to-back chain counter (0 = none)
         self.combo = -1
-        self.pending = 0
-        self.hole = int(rng.integers(10))
+        self.packets: List[int] = []   # pending garbage, one entry per attack received (oldest first)
+        self.hole: Optional[int] = None  # current garbage hole column
         self.dead = False
         self.queue = [self._draw() for _ in range(6)]
         self.current = self.queue.pop(0)
@@ -74,6 +96,12 @@ class Player:
         self.attack_sent = 0
         self.garbage_received = 0
         self.lines = 0
+        # diagnostics: how the player is actually playing
+        self.height_sum = 0          # stack height after each move, summed (average = / pieces)
+        self.peak_height = 0
+        self.clears = {1: 0, 2: 0, 3: 0, 4: 0}   # line-clear events by size
+        self.spins = 0               # clears made with a T-spin (mini or full)
+        self.pcs = 0                 # perfect clears
 
     # --- randomizer / queue
     def _draw(self) -> str:
@@ -86,9 +114,48 @@ class Player:
         self.current = self.queue.pop(0)
         self.queue.append(self._draw())
 
+    # --- garbage
+    @property
+    def pending(self) -> int:
+        return sum(self.packets)
+
+    def receive(self, n: int):
+        if n > 0:
+            self.packets.append(int(n))
+
+    def _cancel(self, n: int):
+        """Attack cancels pending garbage, oldest packet first (GarbageInfo.FightLines)."""
+        while n > 0 and self.packets:
+            take = min(n, self.packets[0])
+            self.packets[0] -= take
+            n -= take
+            if self.packets[0] == 0:
+                self.packets.pop(0)
+
+    def _take_rows(self, n: int) -> List[int]:
+        """Hole column of each of the next n garbage rows (GarbageInfo.TakeAllDamage): rows of
+        one packet share a column; when a packet is used up the column may change."""
+        holes = []
+        for _ in range(n):
+            if self.hole is None or (MESSINESS_INNER > 0 and self.rng.random() < MESSINESS_INNER):
+                self.hole = int(self.rng.integers(10))
+            holes.append(self.hole)
+            self.packets[0] -= 1
+            if self.packets[0] == 0:
+                self.packets.pop(0)
+                if self.rng.random() < MESSINESS_CHANGE:
+                    self.hole = int(self.rng.integers(10))
+        return holes
+
     # --- views
     def state(self) -> State:
         return State(self.occ, self.current, list(self.queue), self.hold, False, self.b2b, self.combo)
+
+    def stats(self) -> dict:
+        return {"pieces": self.pieces, "lines": self.lines, "attack": self.attack_sent,
+                "garbage_received": self.garbage_received, "height_sum": self.height_sum,
+                "peak_height": self.peak_height, "final_height": self.max_height(),
+                "clears": dict(self.clears), "spins": self.spins, "pcs": self.pcs}
 
     def max_height(self) -> int:
         vis = visible(self.occ)
@@ -96,12 +163,29 @@ class Player:
             return 0
         return int(sim.VIS_BOT - sim.VIS_TOP - np.argmax(vis.any(axis=1)))
 
+    def _spawn_blocked(self, occ: np.ndarray, piece: str, shift: int = 0) -> bool:
+        """True if `piece` cannot spawn. `shift` is the number of garbage rows about to rise,
+        which move the stack up by that many rows."""
+        line, col, _ = sim.SPAWN
+        for i, j in sim.CELLS[piece][0]:
+            r = line + shift + i
+            if r >= ROWS or occ[r, col + j]:
+                return True
+        return False
+
     def candidates(self) -> List[Candidate]:
-        return candidates(self.state())
+        """Legal placements. TETR.IO ends the game only when the next piece cannot spawn, so a
+        candidate counts as topping out exactly when that happens (the legacy 'block on row 21'
+        rule of tetris/sim.py is replaced)."""
+        cands = candidates(self.state())
+        for c in cands:
+            nxt = self.queue[1] if (c.used_hold and self.hold is None) else self.queue[0]
+            c.result.topped_out = self._spawn_blocked(c.result.occ, nxt, self.preview(c).rise)
+        return cands
 
     def preview(self, c: Candidate) -> Outcome:
         r = c.result
-        atk, b2b, combo = tetrio_attack(r.lines, r.tspin, r.perfect_clear, self.b2b, self.combo)
+        atk, b2b, combo = tetrio_attack(r.lines, r.spin, r.perfect_clear, self.b2b, self.combo)
         cancel = min(atk, self.pending)
         pend = self.pending - cancel
         rise = 0
@@ -132,15 +216,22 @@ class Player:
         assert self.current == c.piece
         occ = c.result.occ.copy()
         dead = c.result.topped_out
+        self._cancel(out.cancelled)
         if out.rise:
-            occ, overflow = self._raise_garbage(occ, out.rise)
-            dead = dead or overflow or bool(occ[sim.TOPOUT_ROW, 1:11].any())
+            occ = self._raise_garbage(occ, self._take_rows(out.rise))
         self.occ = occ
-        self.b2b, self.combo, self.pending = out.b2b, out.combo, out.new_pending
+        self.b2b, self.combo = out.b2b, out.combo
         self.pieces += 1
         self.lines += c.result.lines
         self.attack_sent += out.send
         self.garbage_received += out.rise
+        h = self.max_height()
+        self.height_sum += h
+        self.peak_height = max(self.peak_height, h)
+        if c.result.lines:
+            self.clears[min(c.result.lines, 4)] += 1
+            self.spins += c.result.spin is not None
+            self.pcs += bool(c.result.perfect_clear)
         self._advance()
         if not dead:
             cells = sim.CELLS[self.current][0]
@@ -148,16 +239,16 @@ class Player:
         self.dead = dead
         return out
 
-    def _raise_garbage(self, occ: np.ndarray, n: int):
-        overflow = bool(occ[0:n, 1:11].any())
+    def _raise_garbage(self, occ: np.ndarray, holes: List[int]) -> np.ndarray:
+        """Push len(holes) garbage rows up from the bottom. Blocks pushed off the top of the
+        40-row board are discarded, as in BoardInfo.PushGarbageLine."""
+        n = len(holes)
         rows = np.zeros((n, COLS), dtype=bool)
         rows[:, 0] = rows[:, COLS - 1] = True
-        for i in range(n):
-            if self.rng.random() < MESSINESS:
-                self.hole = int(self.rng.integers(10))
+        for i, h in enumerate(holes):
             rows[i, 1:11] = True
-            rows[i, 1 + self.hole] = False
-        return np.vstack([occ[n:ROWS - 1], rows, occ[ROWS - 1:]]), overflow
+            rows[i, 1 + h] = False
+        return np.vstack([occ[n:ROWS - 1], rows, occ[ROWS - 1:]])
 
 
 # ---------------------------------------------------------------- match runner
@@ -179,7 +270,7 @@ def play_match(agent0, agent1, seed: int = 0, max_pieces: int = 300):
             else:
                 cand, info = agents[i].choose(me, opp, cands)
                 out = me.apply(cand)
-                opp.pending += out.send
+                opp.receive(out.send)
                 traj[i].append(info)
             if me.dead:
                 winner = -1 if i == 0 else 1
@@ -191,5 +282,6 @@ def play_match(agent0, agent1, seed: int = 0, max_pieces: int = 300):
         "pieces": [p.pieces for p in players],
         "attack": [p.attack_sent for p in players],
         "garbage_received": [p.garbage_received for p in players],
+        "stats": [p.stats() for p in players],
         "traj": traj,
     }

@@ -1,14 +1,15 @@
 """
 train.py - afterstate TD(0) learning with an NNUE value network, trained by versus self-play.
 
-Target for the afterstate chosen at step t of a game:
-    y_t = r_{t+1} + gamma * V_target(afterstate_{t+1})      (non-final step)
-    y_T = outcome in {+1 win, 0 draw/timeout, -1 loss}      (final step)
+Targets (see targets.py), with PHI the shaping potential from shaping.py (0 when --shaping none):
+    y_t = r_{t+1} - PHI_t + gamma * (PHI_{t+1} + V_target(afterstate_{t+1}))     (non-final step)
+    y_T = outcome - PHI_T       outcome in {+1 win, 0 draw/timeout, -1 loss}     (final step)
 where r is agents.REWARD_SCALE * (attack - garbage taken). Both seats share one network.
 
 Each run gets its own folder under runs/ (config.json, metrics.csv, model.pt) via runlog.py.
 
-Usage:  python train.py --name run1 --iters 50 --matches 4 --steps 200
+Usage:  python train.py --name baseline --shaping none --iters 100 --matches 4 --steps 200
+        python train.py --name shapeA --shaping A ...        python train.py --name shapeB --shaping B ...
 """
 import argparse
 import copy
@@ -23,22 +24,9 @@ from tetris import game
 import agents
 from agents import NNUEAgent
 from runlog import RunLog
+from shaping import Shaping
+from targets import shaped_target, transitions_from_match
 from nnue.model import NNUE, collate, load, save
-
-
-def transitions_from_match(res, gamma_unused=None):
-    """Turn a finished match into (idx, bucket, reward_next, next_idx, next_bucket, done, outcome)."""
-    out = []
-    for seat in (0, 1):
-        traj = res["traj"][seat]
-        outcome = float(res["winner"]) * (1 if seat == 0 else -1)
-        for t, info in enumerate(traj):
-            if t + 1 < len(traj):
-                n = traj[t + 1]
-                out.append((info["idx"], info["bucket"], n["reward"], n["idx"], n["bucket"], False, 0.0))
-            else:
-                out.append((info["idx"], info["bucket"], 0.0, info["idx"], info["bucket"], True, outcome))
-    return out
 
 
 def train_steps(net, target, opt, buf, steps, batch, gamma):
@@ -48,11 +36,9 @@ def train_steps(net, target, opt, buf, steps, batch, gamma):
         b = [buf[i] for i in ids]
         x = collate([(t[0], t[1]) for t in b])
         nx = collate([(t[3], t[4]) for t in b])
-        r = torch.tensor([t[2] for t in b])
-        done = torch.tensor([t[5] for t in b])
-        outcome = torch.tensor([t[6] for t in b])
+        col = lambda k: torch.tensor([t[k] for t in b], dtype=torch.float32)
         with torch.no_grad():
-            y = torch.where(done, outcome, r + gamma * target(*nx))
+            y = shaped_target(col(2), col(7), col(8), target(*nx), col(5), col(6), gamma)
         loss = F.smooth_l1_loss(net(*x), y)
         opt.zero_grad()
         loss.backward()
@@ -73,6 +59,9 @@ def main():
     ap.add_argument("--max-pieces", type=int, default=150)
     ap.add_argument("--gamma", type=float, default=0.99)
     ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--shaping", choices=["none", "A", "B"], default="none",
+                    help="reward shaping potential (see shaping.py)")
+    ap.add_argument("--shaping-lam", type=float, default=0.3, help="shaping scale (lambda)")
     ap.add_argument("--eps", type=float, default=0.1, help="epsilon-greedy exploration")
     ap.add_argument("--target-sync", type=int, default=5, help="iterations between target syncs")
     ap.add_argument("--buffer", type=int, default=200_000)
@@ -85,7 +74,10 @@ def main():
     opt = torch.optim.Adam(net.parameters(), lr=a.lr)
     buf = deque(maxlen=a.buffer)
 
-    config = {**vars(a), "network": net.cfg, "reward_scale": agents.REWARD_SCALE}
+    shaping = Shaping(mode=a.shaping, lam=a.shaping_lam)
+    meta = {"shaping": shaping.to_dict(), "gamma": a.gamma}
+    config = {**vars(a), "network": net.cfg, "reward_scale": agents.REWARD_SCALE,
+              "shaping_settings": shaping.to_dict()}
     log = RunLog(a.name, config, a.runs_dir)
     print(f"run folder: {log.dir}", flush=True)
 
@@ -97,22 +89,27 @@ def main():
             stats = []
             for _ in range(a.matches):
                 seed += 1
-                ag = [NNUEAgent(net, a.eps, seed=2 * seed), NNUEAgent(net, a.eps, seed=2 * seed + 1)]
+                ag = [NNUEAgent(net, a.eps, seed=2 * seed + k, shaping=shaping, gamma=a.gamma) for k in (0, 1)]
                 res = game.play_match(ag[0], ag[1], seed=seed, max_pieces=a.max_pieces)
                 buf.extend(transitions_from_match(res))
-                stats.append((res["pieces"][0] + res["pieces"][1], sum(res["attack"]), res["winner"] == 0))
+                st = res["stats"]
+                stats.append((res["pieces"][0] + res["pieces"][1], sum(res["attack"]), res["winner"] == 0,
+                              st[0]["lines"] + st[1]["lines"], st[0]["height_sum"] + st[1]["height_sum"]))
             loss = train_steps(net, target, opt, buf, a.steps, a.batch, a.gamma)
             if it % a.target_sync == 0:
                 target.load_state_dict(net.state_dict())
             pcs = sum(s[0] for s in stats)
             app = sum(s[1] for s in stats) / max(pcs, 1)
             timeouts = sum(s[2] for s in stats)
+            lpp = sum(s[3] for s in stats) / max(pcs, 1)
+            avg_h = sum(s[4] for s in stats) / max(pcs, 1)
             secs = time.time() - t0
-            print(f"iter {it:3d} | pieces {pcs:5d} | attack/piece {app:.3f} | timeouts {timeouts}/{a.matches} "
+            print(f"iter {it:3d} | pieces {pcs:5d} | attack/piece {app:.3f} | lines/piece {lpp:.3f} | height {avg_h:.1f} | timeouts {timeouts}/{a.matches} "
                   f"| buf {len(buf):6d} | loss {loss:.4f} | {secs:.0f}s", flush=True)
-            save(net, log.model_path)
+            save(net, log.model_path, meta)
             log.log_iter(**{"iter": it, "loss": round(loss, 5), "pieces": pcs,
-                            "attack_per_piece": round(app, 4), "timeouts": timeouts,
+                            "attack_per_piece": round(app, 4), "lines_per_piece": round(lpp, 4),
+                            "avg_height": round(avg_h, 2), "timeouts": timeouts,
                             "matches": a.matches, "buffer": len(buf), "seconds": round(secs, 1)})
     except KeyboardInterrupt:
         status = "interrupted"
@@ -120,7 +117,7 @@ def main():
     finally:
         log.finish(status)
         if a.out and log.iters_done:
-            save(net, a.out)
+            save(net, a.out, meta)
         print(f"checkpoint: {log.model_path}", flush=True)
 
 

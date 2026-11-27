@@ -1,5 +1,5 @@
 """
-sim.py - rules engine that mirrors EricBastos/Tetris-RL, so we can compute
+tetris_sim.py - rules engine that mirrors EricBastos/Tetris-RL, so we can compute
 afterstates for hypothetical placements (which the environment itself cannot do).
 
 Coordinates follow the environment exactly:
@@ -50,25 +50,30 @@ LIB = {
           3: [[0, 1, 0], [1, 1, 0], [1, 0, 0]]},
 }
 
-# kick offsets are (dx, dy) with dy > 0 meaning DOWN (same as the environment)
-KICKS = {
-    "others": {1: [(0, 0), (-1, 0), (-1, -1), (0, 2), (-1, 2)],
-               10: [(0, 0), (1, 0), (1, 1), (0, -2), (1, -2)],
-               12: [(0, 0), (1, 0), (1, 1), (0, -2), (1, -2)],
-               21: [(0, 0), (-1, 0), (-1, -1), (0, 2), (-1, 2)],
-               23: [(0, 0), (1, 0), (1, -1), (0, 2), (1, 2)],
-               32: [(0, 0), (-1, 0), (-1, 1), (0, -2), (-1, -2)],
-               30: [(0, 0), (-1, 0), (-1, 1), (0, -2), (-1, -2)],
-               3: [(0, 0), (1, 0), (1, -1), (0, 2), (1, 2)]},
-    "I": {1: [(0, 0), (-2, 0), (1, -1), (-2, 1), (1, -2)],
-          10: [(0, 0), (2, 0), (-1, 0), (2, -1), (-1, 2)],
-          12: [(0, 0), (-1, 0), (2, 0), (-1, -2), (2, 1)],
-          21: [(0, 0), (1, 0), (-2, 0), (1, 2), (-2, -1)],
-          23: [(0, 0), (2, 0), (-1, 0), (2, -1), (-1, 2)],
-          32: [(0, 0), (-2, 0), (1, 0), (-2, 1), (1, -2)],
-          30: [(0, 0), (1, 0), (-2, 0), (1, 2), (-2, -1)],
-          3: [(0, 0), (-1, 0), (2, 0), (-1, -2), (2, 1)]},
+ALLOW_180 = True   # TETR.IO allows 180-degree rotations by default (Options.Allow180)
+
+# SRS+ kick tables, copied from the C# TETR.IO environment (KicksetSRSPlus). Offsets are
+# (dx, dy) with dy > 0 meaning DOWN. Keys are from_rotation * 10 + to_rotation. The (0, 0)
+# attempt is tried first and counts as kick index 0, so index 4 is the 4th table entry.
+_SRSPLUS = {
+    1: [(-1, 0), (-1, -1), (0, 2), (-1, 2)],   10: [(1, 0), (1, 1), (0, -2), (1, -2)],
+    12: [(1, 0), (1, 1), (0, -2), (1, -2)],    21: [(-1, 0), (-1, -1), (0, 2), (-1, 2)],
+    23: [(1, 0), (1, -1), (0, 2), (1, 2)],     32: [(-1, 0), (-1, 1), (0, -2), (-1, -2)],
+    30: [(-1, 0), (-1, 1), (0, -2), (-1, -2)], 3: [(1, 0), (1, -1), (0, 2), (1, 2)],
+    2: [(0, -1), (1, -1), (-1, -1), (1, 0), (-1, 0)],
+    13: [(1, 0), (1, -2), (1, -1), (0, -2), (0, -1)],
+    20: [(0, 1), (-1, 1), (1, 1), (-1, 0), (1, 0)],
+    31: [(-1, 0), (-1, -2), (-1, -1), (0, -2), (0, -1)],
 }
+_SRSPLUS_I = {
+    1: [(1, 0), (-2, 0), (-2, 1), (1, -2)],    10: [(-1, 0), (2, 0), (-1, 2), (2, -1)],
+    12: [(-1, 0), (2, 0), (-1, -2), (2, 1)],   21: [(-2, 0), (1, 0), (-2, -1), (1, 2)],
+    23: [(2, 0), (-1, 0), (2, -1), (-1, 2)],   32: [(1, 0), (-2, 0), (1, -2), (-2, 1)],
+    30: [(1, 0), (-2, 0), (1, 2), (-2, -1)],   3: [(-1, 0), (2, 0), (2, 1), (-1, -2)],
+    2: [(0, -1)], 13: [(1, 0)], 20: [(0, 1)], 31: [(-1, 0)],
+}
+KICKS = {"others": {k: [(0, 0)] + v for k, v in _SRSPLUS.items()},
+         "I": {k: [(0, 0)] + v for k, v in _SRSPLUS_I.items()}}
 
 CELLS = {p: {r: [(i, j) for i, row in enumerate(m) for j, v in enumerate(row) if v]
              for r, m in rots.items()} for p, rots in LIB.items()}
@@ -112,6 +117,7 @@ class Placement:
     cells: FrozenSet[Tuple[int, int]]   # absolute (row, col) cells the piece occupies
     pose: Tuple[int, int, int]          # one pose that produces these cells
     rot_last: bool                      # some path reaches it with a rotation as the last move
+    kick4: bool = False                 # some path ends with a rotation that used the 5th kick (index 4)
 
 
 def legal_placements(occ: np.ndarray, name: str) -> Dict[FrozenSet, Placement]:
@@ -121,35 +127,36 @@ def legal_placements(occ: np.ndarray, name: str) -> Dict[FrozenSet, Placement]:
     cells_by_rot = CELLS[name]
     kicks = KICKS["I" if name == "I" else "others"]
 
-    seen: Dict[Tuple[int, int, int], bool] = {SPAWN: False}
+    seen: Dict[Tuple[int, int, int], int] = {SPAWN: 0}   # 0 move, 1 rotation, 2 rotation w/ 5th kick
     dq = deque([SPAWN])
     while dq:
         line, col, rot = dq.popleft()
         nxt = []
         for nl, nc in ((line, col - 1), (line, col + 1), (line + 1, col)):
             if not _collides(g, cells_by_rot[rot], nl, nc):
-                nxt.append(((nl, nc, rot), False))
-        for new_rot in ((rot + 1) % 4, (rot - 1) % 4):
+                nxt.append(((nl, nc, rot), 0))
+        for new_rot in ((rot + 1) % 4, (rot - 1) % 4) + (((rot + 2) % 4,) if ALLOW_180 else ()):
             key = rot * 10 + new_rot
-            for dx, dy in kicks[key]:
+            for ki, (dx, dy) in enumerate(kicks[key]):
                 if not _collides(g, cells_by_rot[new_rot], line + dy, col + dx):
-                    nxt.append(((line + dy, col + dx, new_rot), True))
+                    nxt.append(((line + dy, col + dx, new_rot), 2 if ki == 4 else 1))
                     break
-        for state, is_rot in nxt:
+        for state, flag in nxt:
             if state not in seen:
-                seen[state] = is_rot
+                seen[state] = flag
                 dq.append(state)
-            elif is_rot:
-                seen[state] = True
+            elif flag > seen[state]:
+                seen[state] = flag
 
     out: Dict[FrozenSet, Placement] = {}
-    for (line, col, rot), by_rot in seen.items():
+    for (line, col, rot), flag in seen.items():
         if _collides(g, cells_by_rot[rot], line + 1, col):       # resting on something
             key = abs_cells(name, (line, col, rot))
             if key in out:
-                out[key].rot_last = out[key].rot_last or by_rot
+                out[key].rot_last = out[key].rot_last or flag >= 1
+                out[key].kick4 = out[key].kick4 or flag == 2
             else:
-                out[key] = Placement(key, (line, col, rot), by_rot)
+                out[key] = Placement(key, (line, col, rot), flag >= 1, flag == 2)
     return out
 
 
@@ -168,6 +175,24 @@ def tspin_env_rule(m: np.ndarray, pose: Tuple[int, int, int]) -> bool:
     return bool(tl and bl and (tr or br))
 
 
+FRONT_CORNERS = {0: ("tl", "tr"), 1: ("tr", "br"), 2: ("bl", "br"), 3: ("tl", "bl")}
+
+
+def spin_type(m: np.ndarray, pose: Tuple[int, int, int], kick4: bool) -> Optional[str]:
+    """TETR.IO T-spin rule (ported from the C# TETR.IO environment's IsTspin), given that the
+    piece is resting and a rotation was the last move: None if fewer than 3 of the 4 corners
+    are occupied; 'full' if both front corners are occupied or the last kick was the 5th;
+    otherwise 'mini'. Corners are read on the board with the piece placed, before clearing."""
+    line, col, rot = pose
+    c = {"tl": bool(m[line][col]), "tr": bool(m[line][col + 2]),
+         "bl": bool(m[line + 2][col]), "br": bool(m[line + 2][col + 2])}
+    if sum(c.values()) < 3:
+        return None
+    if kick4 or all(c[k] for k in FRONT_CORNERS[rot]):
+        return "full"
+    return "mini"
+
+
 @dataclass
 class Result:
     occ: np.ndarray
@@ -175,6 +200,7 @@ class Result:
     perfect_clear: bool
     tspin: bool          # env-rule T-spin (only meaningful if lines > 0 and rot_last)
     topped_out: bool
+    spin: Optional[str] = None   # TETR.IO rule: None / 'mini' / 'full' (T only, needs lines > 0)
 
 
 def apply_placement(occ: np.ndarray, name: str, pl: Placement) -> Result:
@@ -184,13 +210,14 @@ def apply_placement(occ: np.ndarray, name: str, pl: Placement) -> Result:
     full = [r for r in range(19, 40) if g[r, 1:11].all()]
     n = len(full)
     tspin = bool(n and name == "T" and pl.rot_last and tspin_env_rule(g, pl.pose))
+    spin = spin_type(g, pl.pose, pl.kick4) if (n and name == "T" and pl.rot_last) else None
     if n:
         keep = [r for r in range(ROWS) if r not in set(full)]
         top = np.zeros((n, COLS), dtype=bool)
         top[:, 0] = top[:, COLS - 1] = True
         g = np.vstack([top, g[keep]])
     pc = not g[0:40, 1:11].any()
-    return Result(g, n, bool(pc), tspin, bool(g[TOPOUT_ROW, 1:11].any()))
+    return Result(g, n, bool(pc), tspin, bool(g[TOPOUT_ROW, 1:11].any()), spin)
 
 
 # ------------------------------------------------------------------ attack bookkeeping
