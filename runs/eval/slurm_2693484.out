@@ -1,0 +1,20 @@
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+Python 3.11.5
+cmd: python -u eval_agents.py random greedy heuristic base=runs/20261205_1716_baseline_s1_long/model.pt A3500=runs/20261205_1716_shapeA_s1_long/model_it03500.pt A5000=runs/20261205_1716_shapeA_s1_long/model_it05000.pt Alatest=runs/20261205_1716_shapeA_s1_long/model.pt B3500=runs/20261206_0416_shapeB_s1_long/model_it03500.pt B5000=runs/20261206_0416_shapeB_s1_long/model_it05000.pt Blatest=runs/20261206_0416_shapeB_s1_long/model.pt --games 20 --workers 4 --csv runs/eval/all_eval.csv | job=2693484 host=gpu-4-21.int.turing.wpi.edu start=Sun Dec  6 23:19:19 UTC 2026
+360 matches, 4 worker(s)
+
+agent      games  W-D-L      score  ±95%  pieces/game  lines/piece  attack/piece  height  4-lines/100
+-----------------------------------------------------------------------------------------------------
+heuristic  360    175-184-1  0.74   0.05  77.7         0.438        0.073         4.2     0.1        
+A3500      40     0-30-10    0.38   0.15  96.2         0.350        0.098         6.7     0.0        
+B3500      40     0-29-11    0.36   0.15  93.3         0.345        0.124         8.4     0.3        
+Blatest    40     0-29-11    0.36   0.15  94.5         0.343        0.101         7.4     0.1        
+A5000      40     0-27-13    0.34   0.15  93.0         0.335        0.102         7.6     0.1        
+Alatest    40     0-27-13    0.34   0.15  95.2         0.337        0.091         7.2     0.0        
+greedy     40     1-22-17    0.30   0.14  83.3         0.334        0.115         6.7     0.6        
+B5000      40     0-20-20    0.25   0.13  88.9         0.280        0.069         11.6    0.1        
+random     40     0-0-40     0.00   0.00  26.9         0.002        0.000         13.4    0.0        
+base       40     0-0-40     0.00   0.00  29.9         0.023        0.000         12.5    0.0        
+
+wrote runs/eval/all_eval.csv
+finished Sun Dec  6 23:23:52 UTC 2026

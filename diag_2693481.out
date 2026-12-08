@@ -1,0 +1,35 @@
+== before activating ==
+/cm/shared/spack/opt/spack/linux-x86_64/python-3.14.5-6tnp6jdoahyaayqa2zwhhj4ij7vtpfwr/bin/python
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+/cm/shared/spack/opt/spack/linux-x86_64/python-3.14.5-6tnp6jdoahyaayqa2zwhhj4ij7vtpfwr/bin/python3
+/home/mjmergal/miniconda3/envs/myenv/bin/python3
+/usr/bin/python3
+/bin/python3
+PYTHONPATH=  PYTHONHOME=  VIRTUAL_ENV=
+loaded modules:
+Currently Loaded Modulefiles:
+ 1) wpi-scripts/stable <aL>            14) libffi/3.4.8/ziui3vo <aL>    
+ 2) slurm/current                      15) bzip2/1.0.8/hgl2yia <aL>     
+ 3) zlib-ng/2.1.5/lovduqa <aL>         16) pigz/2.8/64df7sj <aL>        
+ 4) glibc/2.31/nm2n32h <aL>            17) zstd/1.5.5/iweeuye <aL>      
+
+== after: conda activate myenv ==
+CONDA_PREFIX=/home/mjmergal/miniconda3/envs/myenv
+/cm/shared/spack/opt/spack/linux-x86_64/python-3.14.5-6tnp6jdoahyaayqa2zwhhj4ij7vtpfwr/bin/python
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+Python 3.14.5
+executable: /cm/shared/spack/opt/spack/linux-x86_64/python-3.14.5-6tnp6jdoahyaayqa2zwhhj4ij7vtpfwr/bin/python
+ModuleNotFoundError: No module named 'numpy'
+ModuleNotFoundError: No module named 'torch'
+
+== conda envs ==
+
+# conda environments:
+#
+# * -> active
+# + -> frozen
+mmsa_env                 /home/mjmergal/.conda/envs/mmsa_env
+base                     /home/mjmergal/miniconda3
+dqn                      /home/mjmergal/miniconda3/envs/dqn
+myenv                *   /home/mjmergal/miniconda3/envs/myenv
+

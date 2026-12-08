@@ -1,0 +1,15 @@
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+Python 3.11.5
+cmd: python -u eval_agents.py greedy pre=runs/pretrain/pretrained.pt SPRE=search:runs/pretrain/pretrained.pt search:heuristic --games 20 --depth 3 --beam 6 --workers 4 --csv runs/eval/pretrain.csv | job=2698141 host=compute-3-05.int.turing.wpi.edu start=Mon Dec  7 06:44:31 UTC 2026
+160 matches, 4 worker(s)
+
+agent             games  W-D-L     score  ±95%  pieces/game  lines/piece  attack/piece  height  4-lines/100
+-----------------------------------------------------------------------------------------------------------
+heuristic         160    23-134-3  0.56   0.08  94.3         0.443        0.077         4.0     0.2        
+pre               40     1-39-0    0.51   0.15  97.8         0.421        0.058         3.7     0.1        
+SPRE              40     1-39-0    0.51   0.15  98.6         0.441        0.108         2.8     0.2        
+search-heuristic  40     1-39-0    0.51   0.15  100.0        0.454        0.109         2.7     0.1        
+greedy            40     0-17-23   0.21   0.13  81.1         0.331        0.101         6.6     0.4        
+
+wrote runs/eval/pretrain.csv
+finished Mon Dec  7 06:49:10 UTC 2026

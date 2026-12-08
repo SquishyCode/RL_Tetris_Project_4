@@ -1,0 +1,107 @@
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+Python 3.11.5
+cmd: python -u expert_iter.py --init runs/pretrain/pretrained.pt --teacher-data runs/pretrain/data.npz --name ei_s1 --rounds 50 --games 16 --workers 8 | job=2719604 host=gpu-4-22.int.turing.wpi.edu start=Tue Dec  8 05:51:25 UTC 2026
+teacher anchor: 692265 labelled candidates
+run folder: runs/20261208_0551_ei_s1
+iter   1 | pieces  3172 | attack/piece 0.131 | lines/piece 0.468 | height 4.0 | timeouts 15/16 | buf  38901 | loss 0.0027 | 127s
+   expert: decisions 2996 | search != 1-ply choice 37.7% | expanded candidates/decision 5.0 | loss 0.0023 -> 0.0027
+iter   2 | pieces  3041 | attack/piece 0.100 | lines/piece 0.435 | height 3.9 | timeouts 14/16 | buf  76354 | loss 0.0028 | 120s
+   expert: decisions 2888 | search != 1-ply choice 38.9% | expanded candidates/decision 5.0 | loss 0.0011 -> 0.0028
+iter   3 | pieces  3022 | attack/piece 0.128 | lines/piece 0.457 | height 3.7 | timeouts 13/16 | buf  74834 | loss 0.0019 | 119s
+   expert: decisions 2879 | search != 1-ply choice 35.7% | expanded candidates/decision 5.0 | loss 0.0011 -> 0.0019
+iter   4 | pieces  3200 | attack/piece 0.105 | lines/piece 0.457 | height 3.6 | timeouts 16/16 | buf  76745 | loss 0.0018 | 124s
+   expert: decisions 3028 | search != 1-ply choice 36.2% | expanded candidates/decision 5.0 | loss 0.0026 -> 0.0018
+iter   5 | pieces  3050 | attack/piece 0.110 | lines/piece 0.451 | height 3.7 | timeouts 15/16 | buf  77038 | loss 0.0008 | 119s
+   expert: decisions 2899 | search != 1-ply choice 39.9% | expanded candidates/decision 5.0 | loss 0.0015 -> 0.0008
+iter   6 | pieces  2970 | attack/piece 0.112 | lines/piece 0.445 | height 3.7 | timeouts 14/16 | buf  74275 | loss 0.0013 | 118s
+   expert: decisions 2819 | search != 1-ply choice 40.7% | expanded candidates/decision 5.0 | loss 0.0010 -> 0.0013
+iter   7 | pieces  3091 | attack/piece 0.128 | lines/piece 0.456 | height 4.0 | timeouts 15/16 | buf  74811 | loss 0.0024 | 122s
+   expert: decisions 2942 | search != 1-ply choice 41.8% | expanded candidates/decision 5.0 | loss 0.0019 -> 0.0024
+iter   8 | pieces  3200 | attack/piece 0.122 | lines/piece 0.458 | height 4.0 | timeouts 16/16 | buf  77756 | loss 0.0039 | 125s
+   expert: decisions 3042 | search != 1-ply choice 43.6% | expanded candidates/decision 5.0 | loss 0.0026 -> 0.0039
+iter   9 | pieces  3124 | attack/piece 0.136 | lines/piece 0.463 | height 4.3 | timeouts 15/16 | buf  77801 | loss 0.0020 | 121s
+   expert: decisions 2944 | search != 1-ply choice 43.3% | expanded candidates/decision 5.0 | loss 0.0015 -> 0.0020
+iter  10 | pieces  3142 | attack/piece 0.121 | lines/piece 0.450 | height 3.9 | timeouts 15/16 | buf  77008 | loss 0.0025 | 127s
+   expert: decisions 2983 | search != 1-ply choice 43.0% | expanded candidates/decision 5.0 | loss 0.0015 -> 0.0025
+iter  11 | pieces  3153 | attack/piece 0.110 | lines/piece 0.440 | height 3.9 | timeouts 15/16 | buf  77623 | loss 0.0019 | 125s
+   expert: decisions 2991 | search != 1-ply choice 44.2% | expanded candidates/decision 5.0 | loss 0.0014 -> 0.0019
+iter  12 | pieces  2937 | attack/piece 0.145 | lines/piece 0.455 | height 4.3 | timeouts 13/16 | buf  74991 | loss 0.0035 | 121s
+   expert: decisions 2781 | search != 1-ply choice 43.1% | expanded candidates/decision 5.0 | loss 0.0070 -> 0.0035
+iter  13 | pieces  3036 | attack/piece 0.125 | lines/piece 0.442 | height 4.2 | timeouts 13/16 | buf  73402 | loss 0.0025 | 121s
+   expert: decisions 2871 | search != 1-ply choice 43.1% | expanded candidates/decision 5.0 | loss 0.0026 -> 0.0025
+iter  14 | pieces  2928 | attack/piece 0.140 | lines/piece 0.455 | height 4.0 | timeouts 13/16 | buf  73442 | loss 0.0035 | 117s
+   expert: decisions 2790 | search != 1-ply choice 44.4% | expanded candidates/decision 5.0 | loss 0.0085 -> 0.0035
+iter  15 | pieces  3161 | attack/piece 0.131 | lines/piece 0.440 | height 4.3 | timeouts 12/16 | buf  74947 | loss 0.0021 | 123s
+   expert: decisions 2990 | search != 1-ply choice 43.4% | expanded candidates/decision 5.0 | loss 0.0033 -> 0.0021
+iter  16 | pieces  3015 | attack/piece 0.131 | lines/piece 0.441 | height 4.3 | timeouts 12/16 | buf  76073 | loss 0.0029 | 119s
+   expert: decisions 2874 | search != 1-ply choice 46.1% | expanded candidates/decision 5.0 | loss 0.0038 -> 0.0029
+iter  17 | pieces  3081 | attack/piece 0.141 | lines/piece 0.446 | height 4.5 | timeouts 13/16 | buf  75181 | loss 0.0015 | 120s
+   expert: decisions 2918 | search != 1-ply choice 46.1% | expanded candidates/decision 5.0 | loss 0.0029 -> 0.0015
+iter  18 | pieces  3056 | attack/piece 0.157 | lines/piece 0.459 | height 4.5 | timeouts 14/16 | buf  75633 | loss 0.0026 | 131s
+   expert: decisions 2905 | search != 1-ply choice 47.4% | expanded candidates/decision 5.0 | loss 0.0019 -> 0.0026
+iter  19 | pieces  2956 | attack/piece 0.162 | lines/piece 0.466 | height 5.0 | timeouts 13/16 | buf  74167 | loss 0.0030 | 134s
+   expert: decisions 2806 | search != 1-ply choice 46.2% | expanded candidates/decision 5.0 | loss 0.0037 -> 0.0030
+iter  20 | pieces  3155 | attack/piece 0.150 | lines/piece 0.459 | height 4.8 | timeouts 15/16 | buf  75390 | loss 0.0057 | 137s
+   expert: decisions 2998 | search != 1-ply choice 47.5% | expanded candidates/decision 5.0 | loss 0.0031 -> 0.0057
+iter  21 | pieces  3105 | attack/piece 0.150 | lines/piece 0.443 | height 5.3 | timeouts 14/16 | buf  77266 | loss 0.0041 | 131s
+   expert: decisions 2948 | search != 1-ply choice 46.3% | expanded candidates/decision 5.0 | loss 0.0029 -> 0.0041
+iter  22 | pieces  3200 | attack/piece 0.145 | lines/piece 0.453 | height 5.2 | timeouts 16/16 | buf  77850 | loss 0.0021 | 135s
+   expert: decisions 3042 | search != 1-ply choice 48.2% | expanded candidates/decision 5.0 | loss 0.0027 -> 0.0021
+iter  23 | pieces  2875 | attack/piece 0.143 | lines/piece 0.433 | height 4.9 | timeouts 11/16 | buf  74928 | loss 0.0019 | 131s
+   expert: decisions 2728 | search != 1-ply choice 47.5% | expanded candidates/decision 5.0 | loss 0.0026 -> 0.0019
+iter  24 | pieces  2919 | attack/piece 0.164 | lines/piece 0.453 | height 5.5 | timeouts 13/16 | buf  71245 | loss 0.0050 | 132s
+   expert: decisions 2763 | search != 1-ply choice 45.2% | expanded candidates/decision 5.0 | loss 0.0029 -> 0.0050
+iter  25 | pieces  2900 | attack/piece 0.146 | lines/piece 0.427 | height 5.9 | timeouts 11/16 | buf  71741 | loss 0.0045 | 131s
+   expert: decisions 2769 | search != 1-ply choice 46.6% | expanded candidates/decision 5.0 | loss 0.0033 -> 0.0045
+iter  26 | pieces  3059 | attack/piece 0.131 | lines/piece 0.438 | height 5.4 | timeouts 14/16 | buf  73817 | loss 0.0049 | 134s
+   expert: decisions 2920 | search != 1-ply choice 48.2% | expanded candidates/decision 5.0 | loss 0.0037 -> 0.0049
+iter  27 | pieces  2911 | attack/piece 0.138 | lines/piece 0.427 | height 6.2 | timeouts 13/16 | buf  73637 | loss 0.0032 | 137s
+   expert: decisions 2752 | search != 1-ply choice 47.4% | expanded candidates/decision 5.0 | loss 0.0045 -> 0.0032
+iter  28 | pieces  2937 | attack/piece 0.144 | lines/piece 0.426 | height 6.4 | timeouts 11/16 | buf  71626 | loss 0.0049 | 135s
+   expert: decisions 2771 | search != 1-ply choice 44.3% | expanded candidates/decision 5.0 | loss 0.0075 -> 0.0049
+iter  29 | pieces  2826 | attack/piece 0.132 | lines/piece 0.406 | height 7.0 | timeouts 10/16 | buf  70417 | loss 0.0057 | 130s
+   expert: decisions 2660 | search != 1-ply choice 46.1% | expanded candidates/decision 5.0 | loss 0.0065 -> 0.0057
+iter  30 | pieces  2627 | attack/piece 0.143 | lines/piece 0.407 | height 6.5 | timeouts 10/16 | buf  66754 | loss 0.0057 | 136s
+   expert: decisions 2494 | search != 1-ply choice 47.3% | expanded candidates/decision 5.0 | loss 0.0090 -> 0.0057
+iter  31 | pieces  3186 | attack/piece 0.143 | lines/piece 0.432 | height 6.8 | timeouts 15/16 | buf  71785 | loss 0.0051 | 130s
+   expert: decisions 3041 | search != 1-ply choice 46.0% | expanded candidates/decision 5.0 | loss 0.0065 -> 0.0051
+iter  32 | pieces  2810 | attack/piece 0.148 | lines/piece 0.426 | height 6.7 | timeouts 11/16 | buf  74127 | loss 0.0048 | 118s
+   expert: decisions 2668 | search != 1-ply choice 46.9% | expanded candidates/decision 5.0 | loss 0.0032 -> 0.0048
+iter  33 | pieces  2796 | attack/piece 0.141 | lines/piece 0.413 | height 7.1 | timeouts 11/16 | buf  68919 | loss 0.0065 | 111s
+   expert: decisions 2648 | search != 1-ply choice 45.9% | expanded candidates/decision 5.0 | loss 0.0058 -> 0.0065
+iter  34 | pieces  2896 | attack/piece 0.143 | lines/piece 0.413 | height 7.2 | timeouts 10/16 | buf  70051 | loss 0.0051 | 118s
+   expert: decisions 2759 | search != 1-ply choice 47.0% | expanded candidates/decision 5.0 | loss 0.0053 -> 0.0051
+iter  35 | pieces  2582 | attack/piece 0.131 | lines/piece 0.380 | height 7.8 | timeouts 9/16 | buf  67422 | loss 0.0051 | 108s
+   expert: decisions 2448 | search != 1-ply choice 48.0% | expanded candidates/decision 5.0 | loss 0.0066 -> 0.0051
+iter  36 | pieces  2885 | attack/piece 0.120 | lines/piece 0.387 | height 8.0 | timeouts 10/16 | buf  67211 | loss 0.0045 | 114s
+   expert: decisions 2741 | search != 1-ply choice 46.8% | expanded candidates/decision 5.0 | loss 0.0076 -> 0.0045
+iter  37 | pieces  3141 | attack/piece 0.130 | lines/piece 0.412 | height 7.5 | timeouts 15/16 | buf  74477 | loss 0.0032 | 127s
+   expert: decisions 2999 | search != 1-ply choice 44.6% | expanded candidates/decision 5.0 | loss 0.0063 -> 0.0032
+iter  38 | pieces  2797 | attack/piece 0.125 | lines/piece 0.384 | height 8.5 | timeouts 9/16 | buf  73132 | loss 0.0060 | 122s
+   expert: decisions 2638 | search != 1-ply choice 46.8% | expanded candidates/decision 5.0 | loss 0.0075 -> 0.0060
+iter  39 | pieces  3017 | attack/piece 0.120 | lines/piece 0.394 | height 8.0 | timeouts 13/16 | buf  71396 | loss 0.0061 | 118s
+   expert: decisions 2866 | search != 1-ply choice 47.2% | expanded candidates/decision 5.0 | loss 0.0052 -> 0.0061
+iter  40 | pieces  2830 | attack/piece 0.109 | lines/piece 0.370 | height 8.7 | timeouts 10/16 | buf  71929 | loss 0.0049 | 116s
+   expert: decisions 2679 | search != 1-ply choice 46.8% | expanded candidates/decision 5.0 | loss 0.0058 -> 0.0049
+iter  41 | pieces  2956 | attack/piece 0.118 | lines/piece 0.383 | height 8.4 | timeouts 10/16 | buf  71122 | loss 0.0037 | 118s
+   expert: decisions 2812 | search != 1-ply choice 47.1% | expanded candidates/decision 5.0 | loss 0.0058 -> 0.0037
+iter  42 | pieces  2702 | attack/piece 0.124 | lines/piece 0.375 | height 8.9 | timeouts 7/16 | buf  69348 | loss 0.0078 | 112s
+   expert: decisions 2549 | search != 1-ply choice 46.1% | expanded candidates/decision 5.0 | loss 0.0063 -> 0.0078
+iter  43 | pieces  3007 | attack/piece 0.121 | lines/piece 0.385 | height 9.3 | timeouts 11/16 | buf  69949 | loss 0.0040 | 117s
+   expert: decisions 2853 | search != 1-ply choice 48.3% | expanded candidates/decision 5.0 | loss 0.0055 -> 0.0040
+iter  44 | pieces  3045 | attack/piece 0.118 | lines/piece 0.381 | height 9.7 | timeouts 11/16 | buf  74736 | loss 0.0040 | 120s
+   expert: decisions 2908 | search != 1-ply choice 45.8% | expanded candidates/decision 5.0 | loss 0.0055 -> 0.0040
+iter  45 | pieces  2859 | attack/piece 0.099 | lines/piece 0.358 | height 9.5 | timeouts 8/16 | buf  72749 | loss 0.0058 | 112s
+   expert: decisions 2706 | search != 1-ply choice 48.2% | expanded candidates/decision 5.0 | loss 0.0061 -> 0.0058
+iter  46 | pieces  3042 | attack/piece 0.107 | lines/piece 0.365 | height 9.6 | timeouts 10/16 | buf  72069 | loss 0.0059 | 117s
+   expert: decisions 2864 | search != 1-ply choice 48.6% | expanded candidates/decision 5.0 | loss 0.0053 -> 0.0059
+iter  47 | pieces  3085 | attack/piece 0.116 | lines/piece 0.383 | height 10.0 | timeouts 11/16 | buf  74954 | loss 0.0067 | 119s
+   expert: decisions 2925 | search != 1-ply choice 46.2% | expanded candidates/decision 5.0 | loss 0.0066 -> 0.0067
+iter  48 | pieces  2891 | attack/piece 0.113 | lines/piece 0.360 | height 10.2 | timeouts 7/16 | buf  73375 | loss 0.0053 | 121s
+   expert: decisions 2744 | search != 1-ply choice 46.7% | expanded candidates/decision 5.0 | loss 0.0065 -> 0.0053
+iter  49 | pieces  2901 | attack/piece 0.107 | lines/piece 0.367 | height 9.8 | timeouts 10/16 | buf  71110 | loss 0.0076 | 132s
+   expert: decisions 2752 | search != 1-ply choice 49.6% | expanded candidates/decision 5.0 | loss 0.0032 -> 0.0076
+iter  50 | pieces  2990 | attack/piece 0.109 | lines/piece 0.372 | height 9.8 | timeouts 10/16 | buf  72332 | loss 0.0056 | 128s
+   expert: decisions 2840 | search != 1-ply choice 47.1% | expanded candidates/decision 5.0 | loss 0.0065 -> 0.0056
+checkpoint: runs/20261208_0551_ei_s1/model.pt
+finished Tue Dec  8 07:34:24 UTC 2026

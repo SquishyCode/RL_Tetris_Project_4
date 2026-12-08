@@ -1,0 +1,17 @@
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+Python 3.11.5
+cmd: python -u eval_agents.py greedy search:heuristic pre=runs/pretrain/pretrained.pt SPRE=search:runs/pretrain/pretrained.pt ei=runs/20261208_0551_ei_s1/model.pt Sei=search:runs/20261208_0551_ei_s1/model.pt --games 20 --depth 3 --beam 6 --workers 4 --csv runs/eval/ei.csv | job=2721566 host=gpu-4-21.int.turing.wpi.edu start=Tue Dec  8 14:44:03 UTC 2026
+240 matches, 4 worker(s)
+
+agent             games  W-D-L     score  ±95%  pieces/game  lines/piece  attack/piece  height  4-lines/100
+-----------------------------------------------------------------------------------------------------------
+heuristic         240    45-191-4  0.59   0.06  94.7         0.445        0.077         4.2     0.2        
+search-heuristic  40     2-38-0    0.53   0.15  99.4         0.450        0.108         2.5     0.3        
+SPRE              40     1-39-0    0.51   0.15  99.6         0.455        0.137         2.8     0.4        
+Sei               40     1-39-0    0.51   0.15  99.9         0.378        0.125         8.9     0.1        
+pre               40     0-38-2    0.47   0.15  97.6         0.426        0.072         3.6     0.1        
+ei                40     0-20-20   0.25   0.13  91.0         0.300        0.060         10.6    0.0        
+greedy            40     0-17-23   0.21   0.13  81.1         0.331        0.101         6.6     0.4        
+
+wrote runs/eval/ei.csv
+finished Tue Dec  8 15:02:22 UTC 2026

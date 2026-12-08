@@ -1,0 +1,16 @@
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+Python 3.11.5
+cmd: bash -c python -u eval_agents.py greedy A2=$(ls -d runs/*_shapeA_s2_long/model.pt | tail -1) B2=$(ls -d runs/*_shapeB_s2_long/model.pt | tail -1) ftA=$(ls -d runs/*_ftA_s1/model.pt | tail -1) SftA=search:$(ls -d runs/*_ftA_s1/model.pt | tail -1) --games 20 --depth 3 --beam 6 --workers 4 --csv runs/eval/final.csv | job=2698143 host=compute-3-05.int.turing.wpi.edu start=Mon Dec  7 11:47:49 UTC 2026
+200 matches, 4 worker(s)
+
+agent      games  W-D-L     score  ±95%  pieces/game  lines/piece  attack/piece  height  4-lines/100
+----------------------------------------------------------------------------------------------------
+heuristic  200    153-47-0  0.88   0.04  67.9         0.428        0.067         3.7     0.1        
+A2         40     0-18-22   0.23   0.13  87.5         0.293        0.075         9.8     0.1        
+greedy     40     0-17-23   0.21   0.13  81.1         0.331        0.101         6.6     0.4        
+B2         40     0-6-34    0.07   0.08  77.0         0.244        0.076         10.2    0.1        
+SftA       40     0-6-34    0.07   0.08  54.5         0.155        0.050         14.1    0.0        
+ftA        40     0-0-40    0.00   0.00  41.2         0.059        0.007         15.4    0.0        
+
+wrote runs/eval/final.csv
+finished Mon Dec  7 11:49:50 UTC 2026

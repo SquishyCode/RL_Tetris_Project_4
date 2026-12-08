@@ -1,0 +1,13 @@
+Loading python/3.14.5/6tnp6jd
+  Loading requirement: zlib-ng/2.1.5/lovduqa glibc/2.31/nm2n32h
+    gcc-runtime/12.1.0/usjy2ic xz/5.6.3/s23r47p util-linux-uuid/2.41/patg7c6
+    ncurses/6.5-20250705/t2t6syg readline/8.3/ba5ygrf sqlite/3.50.4/4y4gnzf
+    glibc/2.39/thy5vqo gcc-runtime/15.1.0/smvwocl openssl/3.6.1/7pj6o5q
+    libffi/3.4.8/ziui3vo bzip2/1.0.8/hgl2yia pigz/2.8/64df7sj zstd/1.5.5/iweeuye
+    libiconv/1.18/656ulrj tar/1.35/plncefw libxml2/2.13.5/iwuov3b
+    gettext/0.23.1/vkmlryf gdbm/1.25/rxdwacy libmd/1.1.0/deudaia
+    libbsd/0.12.2/thxog4e expat/2.8.2/ru5w6fg
+Traceback (most recent call last):
+  File "/home/mjmergal/RL_Tetris_Project_4/train.py", line 19, in <module>
+    import numpy as np
+ModuleNotFoundError: No module named 'numpy'

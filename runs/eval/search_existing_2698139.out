@@ -1,0 +1,17 @@
+/home/mjmergal/miniconda3/envs/myenv/bin/python
+Python 3.11.5
+cmd: python -u eval_agents.py greedy search:heuristic A3500=runs/20261205_1716_shapeA_s1_long/model_it03500.pt SA3500=search:runs/20261205_1716_shapeA_s1_long/model_it03500.pt B3500=runs/20261206_0416_shapeB_s1_long/model_it03500.pt SB3500=search:runs/20261206_0416_shapeB_s1_long/model_it03500.pt --games 10 --depth 3 --beam 6 --workers 4 --csv runs/eval/search_existing.csv | job=2698139 host=compute-3-05.int.turing.wpi.edu start=Mon Dec  7 06:42:34 UTC 2026
+120 matches, 4 worker(s)
+
+agent             games  W-D-L    score  ±95%  pieces/game  lines/piece  attack/piece  height  4-lines/100
+----------------------------------------------------------------------------------------------------------
+heuristic         120    27-90-3  0.60   0.09  94.4         0.464        0.083         4.8     0.2        
+search-heuristic  20     1-19-0   0.53   0.22  99.6         0.458        0.125         2.6     0.4        
+SB3500            20     1-18-1   0.50   0.22  99.4         0.410        0.207         5.9     0.8        
+SA3500            20     1-17-2   0.47   0.22  97.5         0.409        0.183         4.3     0.1        
+A3500             20     0-16-4   0.40   0.21  97.0         0.346        0.095         6.6     0.1        
+B3500             20     0-12-8   0.30   0.20  92.8         0.344        0.139         8.4     0.3        
+greedy            20     0-8-12   0.20   0.18  80.9         0.328        0.099         6.4     0.4        
+
+wrote runs/eval/search_existing.csv
+finished Mon Dec  7 06:46:22 UTC 2026

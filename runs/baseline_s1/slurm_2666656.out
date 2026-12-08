@@ -1,0 +1,2 @@
+run=baseline_s1 shaping=none seed=1 job=2666656 host=gpu-4-23.int.turing.wpi.edu start=Fri Dec  4 18:00:43 UTC 2026
+finished Fri Dec  4 18:00:43 UTC 2026
